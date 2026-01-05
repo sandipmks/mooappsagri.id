@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MooApps – Smart Livestock IoT</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        moo: {
+                            dark: '#0f172a',
+                            base: '#1e293b',
+                            primary: '#3b82f6', // Tech Blue
+                            accent: '#06b6d4', // Cyan
+                            light: '#e0f2fe',
+                            glass: 'rgba(255, 255, 255, 0.1)',
+                            glassBorder: 'rgba(255, 255, 255, 0.2)',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        tech: ['Space Grotesk', 'sans-serif'],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        /* Glassmorphism Utilities */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .glass-card:hover {
+            border-color: rgba(6, 182, 212, 0.5);
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.2);
+        }
+
+        /* Tech Grid Background */
+        .tech-grid {
+            background-image: 
+                linear-gradient(rgba(59, 130, 246, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(59, 130, 246, 0.05) 1px, transparent 1px);
+            background-size: 40px 40px;
+            mask-image: radial-gradient(circle at center, black 40%, transparent 80%);
+        }
+
+        /* Animated Blobs */
+        .blob {
+            position: absolute;
+            filter: blur(80px);
+            opacity: 0.4;
+            z-index: -1;
+            animation: float 10s infinite alternate;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3b82f6;
+            border-radius: 4px;
+        }
+
+        /* CRT/SMS Effect */
+        .sms-screen {
+            font-family: 'Courier New', monospace;
+            background-color: #0c0c0c;
+            color: #22c55e;
+            text-shadow: 0 0 5px #22c55e;
+            border: 4px solid #333;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.9);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-cyan-500 selection:text-white">
+
+    <!-- Background Elements -->
+    <div class="fixed inset-0 pointer-events-none z-0">
+        <div class="absolute inset-0 tech-grid"></div>
+        <div class="blob bg-blue-600 w-96 h-96 rounded-full top-0 left-0 -translate-x-1/2 -translate-y-1/2"></div>
+        <div class="blob bg-cyan-500 w-80 h-80 rounded-full bottom-0 right-0 translate-x-1/3 translate-y-1/3 animation-delay-2000"></div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="fixed w-full z-50 top-0 left-0 transition-all duration-300" id="navbar">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center glass-panel rounded-b-2xl mx-4 mt-2">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-cow text-2xl text-cyan-400"></i>
+                <span class="font-tech font-bold text-xl tracking-wide bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-cyan-400">
+                    MooApps
+                </span>
+            </div>
+            
+            <button id="lang-toggle" class="flex items-center gap-2 px-4 py-2 rounded-full glass-card hover:bg-white/10 transition-colors group">
+                <i class="fa-solid fa-globe text-blue-400 group-hover:rotate-180 transition-transform duration-500"></i>
+                <span class="font-tech text-sm font-bold" id="current-lang">ID</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="relative min-h-screen flex items-center justify-center pt-20 overflow-hidden">
+        <div class="container max-w-7xl mx-auto px-6 grid lg:grid-cols-2 gap-12 items-center relative z-10">
+            
+            <!-- Text Content -->
+            <div class="space-y-8 hero-content">
+                <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full border border-blue-500/30 bg-blue-500/10 text-cyan-400 text-sm font-tech">
+                    <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                    <span data-i18n="hero_badge">Alpha Version 100</span>
+                </div>
+                
+                <h1 class="text-5xl lg:text-7xl font-bold leading-tight">
+                    <span class="block text-white" data-i18n="hero_title_1">Revolusi Ternak</span>
+                    <span class="bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-cyan-400 to-teal-400" data-i18n="hero_title_2">Masa Depan</span>
+                </h1>
+                
+                <p class="text-lg text-slate-300 max-w-xl leading-relaxed" data-i18n="hero_desc">
+                    Platform IoT terintegrasi untuk peternak modern. Pantau kesehatan, transaksi pasar, dan konsultasi dokter hewan dalam satu ekosistem digital.
+                </p>
+                
+                <div class="flex flex-wrap gap-4">
+                    <a href="#features" class="px-8 py-4 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-bold shadow-lg shadow-blue-500/25 transition-all hover:scale-105 flex items-center gap-2">
+                        <span data-i18n="btn_explore">Jelajahi Fitur</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                    <button class="px-8 py-4 rounded-xl glass-card hover:bg-white/5 text-blue-200 font-semibold transition-all hover:border-blue-400 flex items-center gap-2 play-demo-btn">
+                        <i class="fa-regular fa-circle-play"></i>
+                        <span data-i18n="btn_demo">Lihat Demo</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Hero Visual -->
+            <div class="relative hero-visual hidden lg:block">
+                <div class="relative w-full aspect-square max-w-lg mx-auto">
+                    <!-- Central Glass Card -->
+                    <div class="absolute inset-0 bg-gradient-to-br from-blue-500/10 to-purple-500/10 rounded-3xl glass-panel transform rotate-3 hover:rotate-0 transition-all duration-700 flex items-center justify-center flex-col gap-4 border-2 border-white/5">
+                        <i class="fa-solid fa-wifi text-6xl text-cyan-400 animate-pulse"></i>
+                        <div class="text-center">
+                            <h3 class="text-2xl font-bold text-white">MooApps IoT</h3>
+                            <p class="text-blue-300">Connected Farm</p>
+                        </div>
+                        <!-- Animated stats bars -->
+                        <div class="flex items-end gap-2 h-20 w-1/2 mt-4">
+                            <div class="w-1/4 bg-blue-500 rounded-t-lg animate-[pulse_1.5s_ease-in-out_infinite]" style="height: 40%"></div>
+                            <div class="w-1/4 bg-cyan-400 rounded-t-lg animate-[pulse_2s_ease-in-out_infinite]" style="height: 70%"></div>
+                            <div class="w-1/4 bg-teal-400 rounded-t-lg animate-[pulse_1.8s_ease-in-out_infinite]" style="height: 50%"></div>
+                            <div class="w-1/4 bg-purple-500 rounded-t-lg animate-[pulse_2.2s_ease-in-out_infinite]" style="height: 85%"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Floating Elements -->
+                    <div class="absolute -top-10 -right-10 p-4 glass-card rounded-2xl animate-float">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-green-500/20 flex items-center justify-center text-green-400">
+                                <i class="fa-solid fa-heart-pulse"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-400">Heart Rate</div>
+                                <div class="text-lg font-bold text-white">82 BPM</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="absolute -bottom-5 -left-5 p-4 glass-card rounded-2xl animate-float" style="animation-delay: 1s;">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-orange-500/20 flex items-center justify-center text-orange-400">
+                                <i class="fa-solid fa-triangle-exclamation"></i>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-400">Alert</div>
+                                <div class="text-lg font-bold text-white">Zone B</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Statistics Section -->
+    <section class="py-20 relative z-10">
+        <div class="container max-w-7xl mx-auto px-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Stat Card 1 -->
+                <div class="tilt-card glass-card p-8 rounded-3xl text-center group cursor-default">
+                    <div class="text-5xl font-bold text-cyan-400 mb-2 font-tech counter" data-target="15000">0</div>
+                    <div class="text-sm text-slate-400 uppercase tracking-widest" data-i18n="stat_users">Active Livestock</div>
+                    <div class="mt-4 w-12 h-1 bg-gradient-to-r from-blue-500 to-cyan-500 mx-auto rounded-full group-hover:w-24 transition-all duration-500"></div>
+                </div>
+                <!-- Stat Card 2 -->
+                <div class="tilt-card glass-card p-8 rounded-3xl text-center group cursor-default">
+                    <div class="text-5xl font-bold text-blue-400 mb-2 font-tech counter" data-target="850">0</div>
+                    <div class="text-sm text-slate-400 uppercase tracking-widest" data-i18n="stat_farmers">Partner Farmers</div>
+                    <div class="mt-4 w-12 h-1 bg-gradient-to-r from-blue-500 to-cyan-500 mx-auto rounded-full group-hover:w-24 transition-all duration-500"></div>
+                </div>
+                <!-- Stat Card 3 -->
+                <div class="tilt-card glass-card p-8 rounded-3xl text-center group cursor-default">
+                    <div class="text-5xl font-bold text-purple-400 mb-2 font-tech counter" data-target="99">0</div>
+                    <div class="text-xl inline font-bold text-purple-400">%</div>
+                    <div class="text-sm text-slate-400 uppercase tracking-widest" data-i18n="stat_accuracy">AI Accuracy</div>
+                    <div class="mt-4 w-12 h-1 bg-gradient-to-r from-blue-500 to-cyan-500 mx-auto rounded-full group-hover:w-24 transition-all duration-500"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Feature Hub (Main) -->
+    <section id="features" class="py-24 relative z-10">
+        <div class="container max-w-7xl mx-auto px-6">
+            <div class="text-center mb-16 space-y-4">
+                <h2 class="text-3xl md:text-5xl font-bold text-white">
+                    <span data-i18n="features_title">Ekosistem</span> <span class="text-blue-500">MooApps</span>
+                </h2>
+                <p class="text-slate-400 max-w-2xl mx-auto" data-i18n="features_desc">Klik pada kartu di bawah untuk mencoba simulasi langsung dari fitur unggulan kami.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Feature 1: Health -->
+                <div class="feature-card group cursor-pointer" onclick="openSimulation('health')">
+                    <div class="glass-card p-6 rounded-2xl h-full border-t-4 border-t-green-500 hover:transform hover:-translate-y-2 transition-all duration-300">
+                        <div class="w-14 h-14 rounded-xl bg-green-500/10 flex items-center justify-center text-green-400 text-2xl mb-6 group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-stethoscope"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2" data-i18n="card_health_title">Monitor Kesehatan</h3>
+                        <p class="text-sm text-slate-400" data-i18n="card_health_desc">Real-time tracking suhu & detak jantung sapi.</p>
+                        <div class="mt-4 text-green-400 text-sm font-semibold flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <span data-i18n="click_try">Coba Simulasi</span> <i class="fa-solid fa-arrow-right"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feature 2: Marketplace -->
+                <div class="feature-card group cursor-pointer" onclick="openSimulation('market')">
+                    <div class="glass-card p-6 rounded-2xl h-full border-t-4 border-t-blue-500 hover:transform hover:-translate-y-2 transition-all duration-300">
+                        <div class="w-14 h-14 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-400 text-2xl mb-6 group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-shop"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2" data-i18n="card_market_title">Marketplace</h3>
+                        <p class="text-sm text-slate-400" data-i18n="card_market_desc">Jual beli ternak aman dengan sistem admin.</p>
+                        <div class="mt-4 text-blue-400 text-sm font-semibold flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <span data-i18n="click_try">Coba Simulasi</span> <i class="fa-solid fa-arrow-right"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feature 3: Education -->
+                <div class="feature-card group cursor-pointer" onclick="openSimulation('education')">
+                    <div class="glass-card p-6 rounded-2xl h-full border-t-4 border-t-yellow-500 hover:transform hover:-translate-y-2 transition-all duration-300">
+                        <div class="w-14 h-14 rounded-xl bg-yellow-500/10 flex items-center justify-center text-yellow-400 text-2xl mb-6 group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-book-open-reader"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2" data-i18n="card_edu_title">Edukasi</h3>
+                        <p class="text-sm text-slate-400" data-i18n="card_edu_desc">Modul pembelajaran lengkap untuk peternak.</p>
+                        <div class="mt-4 text-yellow-400 text-sm font-semibold flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <span data-i18n="click_try">Coba Simulasi</span> <i class="fa-solid fa-arrow-right"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feature 4: Vet -->
+                <div class="feature-card group cursor-pointer" onclick="openSimulation('vet')">
+                    <div class="glass-card p-6 rounded-2xl h-full border-t-4 border-t-red-500 hover:transform hover:-translate-y-2 transition-all duration-300">
+                        <div class="w-14 h-14 rounded-xl bg-red-500/10 flex items-center justify-center text-red-400 text-2xl mb-6 group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-user-doctor"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2" data-i18n="card_vet_title">Tele-Veteriner</h3>
+                        <p class="text-sm text-slate-400" data-i18n="card_vet_desc">Konsultasi dokter & deteksi penyakit AI.</p>
+                        <div class="mt-4 text-red-400 text-sm font-semibold flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <span data-i18n="click_try">Coba Simulasi</span> <i class="fa-solid fa-arrow-right"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Testimonials Section -->
+    <section class="py-20 relative z-10 bg-slate-900/30">
+        <div class="container max-w-7xl mx-auto px-6">
+            <div class="text-center mb-16 space-y-4">
+                <h2 class="text-3xl md:text-5xl font-bold text-white" data-i18n="testi_title">Kata Mitra Kami</h2>
+                <p class="text-slate-400 max-w-2xl mx-auto" data-i18n="testi_desc">Kisah sukses dari peternak dan dokter hewan modern.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Review 1 -->
+                <div class="testimonial-card glass-card p-8 rounded-3xl relative">
+                    <div class="absolute -top-6 left-8 w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center text-white text-xl border-4 border-slate-900">
+                        <i class="fa-solid fa-quote-left"></i>
+                    </div>
+                    <p class="text-slate-300 italic mb-6 mt-4" data-i18n="testi_1_msg">"Sejak pakai MooApps, deteksi penyakit jadi lebih cepat. Sapi saya sehat, untung meningkat!"</p>
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-full bg-slate-700 overflow-hidden flex items-center justify-center">
+                            <i class="fa-solid fa-user text-slate-400"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-white font-bold" data-i18n="testi_1_name">Pak Budi</h4>
+                            <p class="text-xs text-blue-400 uppercase tracking-wider" data-i18n="testi_1_role">Peternak Sapi Limosin</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Review 2 -->
+                <div class="testimonial-card glass-card p-8 rounded-3xl relative">
+                    <div class="absolute -top-6 left-8 w-12 h-12 bg-cyan-600 rounded-full flex items-center justify-center text-white text-xl border-4 border-slate-900">
+                        <i class="fa-solid fa-quote-left"></i>
+                    </div>
+                    <p class="text-slate-300 italic mb-6 mt-4" data-i18n="testi_2_msg">"Fitur marketplace sangat membantu penjualan tanpa perantara. Transaksi aman dan transparan."</p>
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-full bg-slate-700 overflow-hidden flex items-center justify-center">
+                            <i class="fa-solid fa-user text-slate-400"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-white font-bold" data-i18n="testi_2_name">Ibu Siti</h4>
+                            <p class="text-xs text-cyan-400 uppercase tracking-wider" data-i18n="testi_2_role">Pedagang Ternak</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Review 3 -->
+                <div class="testimonial-card glass-card p-8 rounded-3xl relative">
+                    <div class="absolute -top-6 left-8 w-12 h-12 bg-purple-600 rounded-full flex items-center justify-center text-white text-xl border-4 border-slate-900">
+                        <i class="fa-solid fa-quote-left"></i>
+                    </div>
+                    <p class="text-slate-300 italic mb-6 mt-4" data-i18n="testi_3_msg">"Sebagai dokter hewan, data real-time MooApps sangat membantu diagnosis jarak jauh."</p>
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-full bg-slate-700 overflow-hidden flex items-center justify-center">
+                            <i class="fa-solid fa-user-doctor text-slate-400"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-white font-bold" data-i18n="testi_3_name">Drh. Anton</h4>
+                            <p class="text-xs text-purple-400 uppercase tracking-wider" data-i18n="testi_3_role">Dokter Hewan</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section class="py-24 relative z-10">
+        <div class="container max-w-7xl mx-auto px-6">
+            <div class="text-center mb-16 space-y-4">
+                <h2 class="text-3xl md:text-5xl font-bold text-white" data-i18n="pricing_title">Investasi Cerdas</h2>
+                <p class="text-slate-400 max-w-2xl mx-auto" data-i18n="pricing_desc">Pilih paket yang sesuai dengan skala peternakan Anda.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
+                <!-- Basic Plan -->
+                <div class="pricing-card glass-card p-8 rounded-3xl border border-white/5 hover:border-blue-500/30 transition-all duration-300">
+                    <h3 class="text-xl font-bold text-slate-300 mb-2" data-i18n="plan_1_name">Pemula</h3>
+                    <div class="text-4xl font-bold text-white mb-4" data-i18n="plan_1_price">Gratis</div>
+                    <p class="text-sm text-slate-500 mb-8" data-i18n="plan_1_desc">Untuk peternak skala kecil.</p>
+                    
+                    <ul class="space-y-4 mb-8 text-slate-300 text-sm">
+                        <li class="flex items-center gap-3"><i class="fa-solid fa-check text-green-500"></i> <span data-i18n="plan_1_f1">Monitor 5 Sapi</span></li>
+                        <li class="flex items-center gap-3"><i class="fa-solid fa-check text-green-500"></i> <span data-i18n="plan_1_f2">Akses Pasar Dasar</span></li>
+                        <li class="flex items-center gap-3"><i class="fa-solid fa-check text-green-500"></i> <span data-i18n="plan_1_f3">Edukasi Terbatas</span></li>
+                        <li class="flex items-center gap-3 opacity-50"><i class="fa-solid fa-xmark text-slate-500"></i> <span data-i18n="plan_2_f2">AI Dokter Hewan</span></li>
+                    </ul>
+                    <button class="w-full py-3 rounded-xl border border-blue-500 text-blue-400 hover:bg-blue-500/10 transition-colors font-semibold" data-i18n="btn_choose">Pilih Paket</button>
+                </div>
+
+                <!-- Pro Plan (Highlighted) -->
+                <div class="pricing-card glass-panel p-8 rounded-3xl border-2 border-blue-500 relative transform md:-translate-y-4 shadow-[0_0_40px_rgba(59,130,246,0.2)]">
+                    <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-blue-600 to-cyan-500 px-4 py-1 rounded-full text-xs font-bold text-white uppercase tracking-wider">Most Popular</div>
+                    
+                    <h3 class="text-xl font-bold text-cyan-400 mb-2" data-i18n="plan_2_name">Pro Farmer</h3>
+                    <div class="flex items-end gap-1 mb-4">
+                        <span class="text-4xl font-bold text-white" data-i18n="plan_2_price">Rp 150rb</span>
+                        <span class="text-sm text-slate-400 mb-1" data-i18n="plan_2_period">/bulan</span>
+                    </div>
+                    <p class="text-sm text-slate-400 mb-8" data-i18n="plan_2_desc">Solusi lengkap peternak mandiri.</p>
+                    
+                    <ul class="space-y-4 mb-8 text-white text-sm">
+                        <li class="flex items-center gap-3"><i class="fa-solid fa-check text-cyan-400"></i> <span data-i18n="plan_2_f1">Monitor 50 Sapi</span></li>
+                        <li class="flex items-center gap-3"><i class="fa-solid fa-check text-cyan-400"></i> <span data-i18n="plan_2_f2">AI Dokter Hewan</span></li>
+                        <li class="flex items-center gap-3"><i class="fa-solid fa-check text-cyan-400"></i> <span data-i18n="plan_2_f3">Prioritas Marketplace</span></li>
+                        <li class="flex items-center gap-3"><i class="fa-solid fa-check text-cyan-400"></i> <span data-i18n="plan_2_f4">Notifikasi SMS & WA</span></li>
+                    </ul>
+                    <button class="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-bold transition-all shadow-lg hover:shadow-cyan-500/25" data-i18n="btn_choose">Pilih Paket</button>
+                </div>
+
+                <!-- Enterprise Plan -->
+                <div class="pricing-card glass-card p-8 rounded-3xl border border-white/5 hover:border-purple-500/30 transition-all duration-300">
+                    <h3 class="text-xl font-bold text-slate-300 mb-2" data-i18n="plan_3_name">Koperasi</h3>
+                    <div class="text-4xl font-bold text-white mb-4" data-i18n="plan_3_price">Hubungi Kami</div>
+                    <p class="text-sm text-slate-500 mb-8" data-i18n="plan_3_desc">Manajemen skala industri.</p>
+                    
+                    <ul class="space-y-4 mb-8 text-slate-300 text-sm">
+                        <li class="flex items-center gap-3"><i class="fa-solid fa-check text-purple-500"></i> <span data-i18n="plan_3_f1">Unlimited Sapi</span></li>
+                        <li class="flex items-center gap-3"><i class="fa-solid fa-check text-purple-500"></i> <span data-i18n="plan_3_f2">Dashboard Admin</span></li>
+                        <li class="flex items-center gap-3"><i class="fa-solid fa-check text-purple-500"></i> <span data-i18n="plan_3_f3">API Integrasi</span></li>
+                        <li class="flex items-center gap-3"><i class="fa-solid fa-check text-purple-500"></i> <span data-i18n="plan_3_f4">Dukungan 24/7</span></li>
+                    </ul>
+                    <button class="w-full py-3 rounded-xl border border-purple-500 text-purple-400 hover:bg-purple-500/10 transition-colors font-semibold" data-i18n="btn_choose">Pilih Paket</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Simulation Modal -->
+    <div id="simulation-modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="closeSimulation()"></div>
+        
+        <div class="relative w-full max-w-4xl bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <!-- Header -->
+            <div class="p-6 border-b border-slate-700 flex justify-between items-center bg-slate-800/50">
+                <div class="flex items-center gap-3">
+                    <div id="modal-icon-bg" class="w-10 h-10 rounded-lg flex items-center justify-center">
+                        <i id="modal-icon" class="text-xl text-white"></i>
+                    </div>
+                    <div>
+                        <h3 id="modal-title" class="text-xl font-bold text-white">Feature</h3>
+                        <p class="text-xs text-slate-400">Interactive Simulation Mode</p>
+                    </div>
+                </div>
+                <button onclick="closeSimulation()" class="w-8 h-8 rounded-full bg-slate-700 hover:bg-slate-600 flex items-center justify-center text-white transition-colors">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Content Container -->
+            <div id="modal-content" class="flex-1 overflow-y-auto p-0 bg-slate-900 relative min-h-[400px]">
+                <!-- Dynamic Content injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="py-8 border-t border-slate-800 relative z-10 bg-slate-900/50 backdrop-blur-lg">
+        <div class="container max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-cow text-blue-500"></i>
+                <span class="text-slate-300 font-tech">MooApps &copy; 2026</span>
+            </div>
+            <div class="text-xs text-slate-500 font-mono">
+                System Status: <span class="text-green-500">ONLINE</span> | Last Update: 5 Jan, 11.20
+            </div>
+        </div>
+    </footer>
+
+    <!-- LOGIC SCRIPT -->
+    <script>
+        // --- Translations ---
+        const translations = {
+            id: {
+                hero_badge: "Alpha Versi 100",
+                hero_title_1: "Revolusi Ternak",
+                hero_title_2: "Masa Depan",
+                hero_desc: "Platform IoT terintegrasi untuk peternak modern. Pantau kesehatan, transaksi pasar, dan konsultasi dokter hewan dalam satu ekosistem digital.",
+                btn_explore: "Jelajahi Fitur",
+                btn_demo: "Lihat Demo",
+                stat_users: "Ternak Aktif",
+                stat_farmers: "Mitra Peternak",
+                stat_accuracy: "Akurasi AI",
+                features_title: "Ekosistem",
+                features_desc: "Klik pada kartu di bawah untuk mencoba simulasi langsung dari fitur unggulan kami.",
+                card_health_title: "Monitor Kesehatan",
+                card_health_desc: "Real-time tracking suhu & detak jantung sapi.",
+                card_market_title: "Marketplace",
+                card_market_desc: "Jual beli ternak aman dengan sistem admin.",
+                card_edu_title: "Edukasi",
+                card_edu_desc: "Modul pembelajaran lengkap untuk peternak.",
+                card_vet_title: "Tele-Veteriner",
+                card_vet_desc: "Konsultasi dokter & deteksi penyakit AI.",
+                click_try: "Coba Simulasi",
+                
+                // Testimonials
+                testi_title: "Kata Mitra Kami",
+                testi_desc: "Kisah sukses dari peternak dan dokter hewan modern.",
+                testi_1_msg: "Sejak pakai MooApps, deteksi penyakit jadi lebih cepat. Sapi saya sehat, untung meningkat!",
+                testi_1_name: "Pak Budi",
+                testi_1_role: "Peternak Sapi Limosin",
+                testi_2_msg: "Fitur marketplace sangat membantu penjualan tanpa perantara. Transaksi aman dan transparan.",
+                testi_2_name: "Ibu Siti",
+                testi_2_role: "Pedagang Ternak",
+                testi_3_msg: "Sebagai dokter hewan, data real-time MooApps sangat membantu diagnosis jarak jauh.",
+                testi_3_name: "Drh. Anton",
+                testi_3_role: "Dokter Hewan",
+
+                // Pricing
+                pricing_title: "Investasi Cerdas",
+                pricing_desc: "Pilih paket yang sesuai dengan skala peternakan Anda.",
+                plan_1_name: "Pemula",
+                plan_1_price: "Gratis",
+                plan_1_desc: "Untuk peternak skala kecil.",
+                plan_1_f1: "Monitor 5 Sapi",
+                plan_1_f2: "Akses Pasar Dasar",
+                plan_1_f3: "Edukasi Terbatas",
+                btn_choose: "Pilih Paket",
+
+                plan_2_name: "Pro Farmer",
+                plan_2_price: "Rp 150rb",
+                plan_2_period: "/bulan",
+                plan_2_desc: "Solusi lengkap peternak mandiri.",
+                plan_2_f1: "Monitor 50 Sapi",
+                plan_2_f2: "AI Dokter Hewan",
+                plan_2_f3: "Prioritas Marketplace",
+                plan_2_f4: "Notifikasi SMS & WA",
+
+                plan_3_name: "Koperasi",
+                plan_3_price: "Hubungi Kami",
+                plan_3_desc: "Manajemen skala industri.",
+                plan_3_f1: "Unlimited Sapi",
+                plan_3_f2: "Dashboard Admin",
+                plan_3_f3: "API Integrasi",
+                plan_3_f4: "Dukungan 24/7",
+                
+                // Sim: Health
+                health_view_app: "Tampilan Aplikasi",
+                health_view_sms: "Tampilan SMS",
+                health_cow_id: "SAPI #1042",
+                health_status: "Normal",
+                health_hr: "Detak Jantung",
+                health_temp: "Suhu Tubuh",
+                health_activity: "Aktivitas: Merumput",
+                
+                // Sim: Market
+                market_flow: "Alur Transaksi Aman",
+                market_buy: "Beli Sapi",
+                market_status_1: "Pembayaran Diterima",
+                market_status_2: "Verifikasi Admin",
+                market_status_3: "Dana diteruskan ke Penjual",
+                
+                // Sim: Edu
+                edu_mod_1: "Manajemen Pakan",
+                edu_mod_2: "Obat Herbal",
+                edu_mod_3: "Penggemukan",
+                edu_content: "Konten edukasi premium dimuat...",
+
+                // Sim: Vet
+                vet_placeholder: "Ketik keluhan...",
+                vet_btn: "Kirim",
+                vet_infrared: "Mode Inframerah"
+            },
+            en: {
+                hero_badge: "Alpha Version 100",
+                hero_title_1: "Revolutionizing",
+                hero_title_2: "Smart Farming",
+                hero_desc: "Integrated IoT platform for modern farmers. Monitor health, market transactions, and veterinary consultations in one digital ecosystem.",
+                btn_explore: "Explore Features",
+                btn_demo: "Watch Demo",
+                stat_users: "Active Livestock",
+                stat_farmers: "Partner Farmers",
+                stat_accuracy: "AI Accuracy",
+                features_title: "The Ecosystem",
+                features_desc: "Click on the cards below to try live simulations of our core features.",
+                card_health_title: "Health Monitor",
+                card_health_desc: "Real-time tracking of temperature & heart rate.",
+                card_market_title: "Marketplace",
+                card_market_desc: "Secure trading with admin verification system.",
+                card_edu_title: "Education",
+                card_edu_desc: "Complete learning modules for livestock management.",
+                card_vet_title: "Tele-Veterinary",
+                card_vet_desc: "Doctor consultation & AI disease detection.",
+                click_try: "Try Simulation",
+
+                // Testimonials
+                testi_title: "Partner Stories",
+                testi_desc: "Success stories from modern farmers and vets.",
+                testi_1_msg: "Since using MooApps, disease detection is faster. Healthy cows, increased profits!",
+                testi_1_name: "Mr. Budi",
+                testi_1_role: "Limousin Breeder",
+                testi_2_msg: "The marketplace feature helps sell without middlemen. Secure and transparent.",
+                testi_2_name: "Mrs. Siti",
+                testi_2_role: "Cattle Trader",
+                testi_3_msg: "As a vet, MooApps real-time data is incredibly helpful for remote diagnosis.",
+                testi_3_name: "Dr. Anton",
+                testi_3_role: "Veterinarian",
+
+                // Pricing
+                pricing_title: "Smart Investment",
+                pricing_desc: "Choose the plan that fits your farm scale.",
+                plan_1_name: "Starter",
+                plan_1_price: "Free",
+                plan_1_desc: "For small scale farmers.",
+                plan_1_f1: "Monitor 5 Cows",
+                plan_1_f2: "Basic Market Access",
+                plan_1_f3: "Limited Education",
+                btn_choose: "Choose Plan",
+
+                plan_2_name: "Pro Farmer",
+                plan_2_price: "$10",
+                plan_2_period: "/mo",
+                plan_2_desc: "Complete solution for independent farmers.",
+                plan_2_f1: "Monitor 50 Cows",
+                plan_2_f2: "AI Veterinarian",
+                plan_2_f3: "Marketplace Priority",
+                plan_2_f4: "SMS & WA Alerts",
+
+                plan_3_name: "Cooperative",
+                plan_3_price: "Contact Us",
+                plan_3_desc: "Industrial scale management.",
+                plan_3_f1: "Unlimited Cows",
+                plan_3_f2: "Admin Dashboard",
+                plan_3_f3: "API Integration",
+                plan_3_f4: "24/7 Support",
+
+                // Sim: Health
+                health_view_app: "App View",
+                health_view_sms: "SMS View",
+                health_cow_id: "COW #1042",
+                health_status: "Normal",
+                health_hr: "Heart Rate",
+                health_temp: "Body Temp",
+                health_activity: "Activity: Grazing",
+
+                // Sim: Market
+                market_flow: "Secure Transaction Flow",
+                market_buy: "Buy Cattle",
+                market_status_1: "Payment Received",
+                market_status_2: "Admin Verification",
+                market_status_3: "Funds released to Seller",
+
+                // Sim: Edu
+                edu_mod_1: "Feed Management",
+                edu_mod_2: "Herbal Medicine",
+                edu_mod_3: "Fattening Program",
+                edu_content: "Loading premium educational content...",
+
+                // Sim: Vet
+                vet_placeholder: "Type symptoms...",
+                vet_btn: "Send",
+                vet_infrared: "Infrared Mode"
+            }
+        };
+
+        let currentLang = 'id';
+
+        // --- Core Functions ---
+        
+        // Language Toggle
+        document.getElementById('lang-toggle').addEventListener('click', () => {
+            currentLang = currentLang === 'id' ? 'en' : 'id';
+            document.getElementById('current-lang').textContent = currentLang.toUpperCase();
+            updateContent();
+            // Re-render modal if open to update language
+            if(!document.getElementById('simulation-modal').classList.contains('hidden')){
+                // Ideally preserve state, but for alpha reload current view
+                const currentSim = document.getElementById('modal-content').getAttribute('data-sim');
+                if(currentSim) renderSimulation(currentSim);
+            }
+        });
+
+        function updateContent() {
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (translations[currentLang][key]) {
+                    el.textContent = translations[currentLang][key];
+                }
+            });
+        }
+
+        // --- Animations (GSAP) ---
+        gsap.registerPlugin(ScrollTrigger);
+
+        // Hero Entrance
+        const heroTl = gsap.timeline();
+        heroTl.from('.hero-content > *', {
+            y: 30,
+            opacity: 0,
+            duration: 0.8,
+            stagger: 0.1,
+            ease: 'power3.out'
+        })
+        .from('.hero-visual', {
+            x: 30,
+            opacity: 0,
+            duration: 1,
+            ease: 'power3.out'
+        }, '-=0.6');
+
+        // Feature Cards Hover/Scroll
+        gsap.utils.toArray('.feature-card').forEach((card, i) => {
+            gsap.from(card, {
+                scrollTrigger: {
+                    trigger: card,
+                    start: 'top 85%',
+                },
+                y: 50,
+                opacity: 0,
+                duration: 0.6,
+                delay: i * 0.1
+            });
+        });
+
+        // Testimonial Cards Animation
+        gsap.utils.toArray('.testimonial-card').forEach((card, i) => {
+            gsap.from(card, {
+                scrollTrigger: {
+                    trigger: card,
+                    start: 'top 85%',
+                },
+                y: 30,
+                opacity: 0,
+                duration: 0.8,
+                delay: i * 0.2,
+                ease: 'power2.out'
+            });
+        });
+
+        // Pricing Cards Animation
+        gsap.utils.toArray('.pricing-card').forEach((card, i) => {
+            gsap.from(card, {
+                scrollTrigger: {
+                    trigger: card,
+                    start: 'top 85%',
+                },
+                scale: 0.9,
+                opacity: 0,
+                duration: 0.6,
+                delay: i * 0.15,
+                ease: 'back.out(1.2)'
+            });
+        });
+
+        // 3D Tilt Effect for Stat Cards
+        document.querySelectorAll('.tilt-card').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                
+                const rotateX = ((y - centerY) / centerY) * -10;
+                const rotateY = ((x - centerX) / centerX) * 10;
+                
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+            });
+            
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale3d(1, 1, 1)';
+            });
+        });
+
+        // Counter Animation
+        gsap.utils.toArray('.counter').forEach(counter => {
+            const target = parseInt(counter.getAttribute('data-target'));
+            ScrollTrigger.create({
+                trigger: counter,
+                start: 'top 80%',
+                once: true,
+                onEnter: () => {
+                    gsap.to(counter, {
+                        innerHTML: target,
+                        duration: 2,
+                        snap: { innerHTML: 1 },
+                        ease: 'power2.out'
+                    });
+                }
+            });
+        });
+
+        // --- Simulations System ---
+        const modal = document.getElementById('simulation-modal');
+        const modalContent = document.getElementById('modal-content');
+        const modalIcon = document.getElementById('modal-icon');
+        const modalIconBg = document.getElementById('modal-icon-bg');
+        const modalTitle = document.getElementById('modal-title');
+        
+        // Simulation State Interval
+        let simInterval;
+
+        function openSimulation(type) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            // Animate Modal Entrance
+            gsap.fromTo(modal.querySelector('.relative'), 
+                { scale: 0.9, opacity: 0 },
+                { scale: 1, opacity: 1, duration: 0.3, ease: 'back.out(1.2)' }
+            );
+            renderSimulation(type);
+        }
+
+        function closeSimulation() {
+            gsap.to(modal.querySelector('.relative'), {
+                scale: 0.9, 
+                opacity: 0, 
+                duration: 0.2, 
+                onComplete: () => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    clearInterval(simInterval);
+                    modalContent.innerHTML = '';
+                }
+            });
+        }
+
+        function renderSimulation(type) {
+            modalContent.setAttribute('data-sim', type);
+            const t = translations[currentLang];
+            let html = '';
+
+            // Reset Styles
+            modalContent.className = "flex-1 overflow-y-auto p-0 bg-slate-900 relative min-h-[400px]";
+
+            if (type === 'health') {
+                // Header Setup
+                modalTitle.textContent = t.card_health_title;
+                modalIcon.className = "fa-solid fa-stethoscope text-green-400";
+                modalIconBg.className = "w-10 h-10 rounded-lg bg-green-900/50 flex items-center justify-center";
+
+                html = `
+                    <div class="h-full flex flex-col">
+                        <div class="flex justify-center p-4 gap-4 bg-slate-800">
+                            <button onclick="toggleHealthView('app')" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold transition-colors hover:bg-blue-500" id="btn-view-app">${t.health_view_app}</button>
+                            <button onclick="toggleHealthView('sms')" class="px-4 py-2 rounded-lg bg-slate-700 text-slate-300 text-sm font-semibold transition-colors hover:bg-slate-600" id="btn-view-sms">${t.health_view_sms}</button>
+                        </div>
+                        
+                        <!-- APP VIEW -->
+                        <div id="health-app" class="p-8 flex-1 flex items-center justify-center bg-gradient-to-br from-slate-900 to-slate-800">
+                            <div class="relative w-64 h-64">
+                                <!-- Circular Progress / Radar -->
+                                <svg class="w-full h-full transform -rotate-90">
+                                    <circle cx="128" cy="128" r="120" stroke="#1e293b" stroke-width="8" fill="none"/>
+                                    <circle id="heart-ring" cx="128" cy="128" r="120" stroke="#ef4444" stroke-width="8" fill="none" stroke-dasharray="753" stroke-dashoffset="200" class="transition-all duration-1000"/>
+                                </svg>
+                                <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                                    <i class="fa-solid fa-cow text-4xl text-slate-500 mb-2 animate-pulse"></i>
+                                    <h2 class="text-2xl font-bold text-white">${t.health_cow_id}</h2>
+                                    <p class="text-green-400 font-mono text-sm bg-green-500/10 px-2 rounded">${t.health_status}</p>
+                                </div>
+                            </div>
+                            <div class="ml-8 space-y-6 w-48">
+                                <div>
+                                    <p class="text-slate-400 text-xs uppercase">${t.health_hr}</p>
+                                    <div class="flex items-end gap-2">
+                                        <span id="val-hr" class="text-3xl font-bold text-white">65</span>
+                                        <span class="text-sm text-slate-500 mb-1">BPM</span>
+                                    </div>
+                                    <div class="h-1 w-full bg-slate-700 rounded-full mt-1 overflow-hidden">
+                                        <div id="bar-hr" class="h-full bg-red-500 w-1/2 transition-all duration-500"></div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <p class="text-slate-400 text-xs uppercase">${t.health_temp}</p>
+                                    <div class="flex items-end gap-2">
+                                        <span id="val-temp" class="text-3xl font-bold text-white">38.5</span>
+                                        <span class="text-sm text-slate-500 mb-1">°C</span>
+                                    </div>
+                                    <div class="h-1 w-full bg-slate-700 rounded-full mt-1 overflow-hidden">
+                                        <div id="bar-temp" class="h-full bg-blue-500 w-3/4 transition-all duration-500"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SMS VIEW -->
+                        <div id="health-sms" class="hidden p-8 flex-1 items-center justify-center bg-gray-800">
+                             <div class="sms-screen p-6 w-full max-w-md rounded-lg mx-auto">
+                                <div class="border-b border-green-800 pb-2 mb-4 flex justify-between">
+                                    <span>MooApps-IoT</span>
+                                    <span>11:24</span>
+                                </div>
+                                <div class="space-y-4">
+                                    <p>> CONNECTING TO SENSOR NODE #1042...</p>
+                                    <p>> DATA RECEIVED:</p>
+                                    <p class="pl-4">HR: <span id="sms-hr">65</span> BPM</p>
+                                    <p class="pl-4">TEMP: <span id="sms-temp">38.5</span> C</p>
+                                    <p class="pl-4">STATUS: <span class="animate-pulse bg-green-900 px-1 text-green-400">NORMAL</span></p>
+                                    <p>> _</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                modalContent.innerHTML = html;
+                
+                // Live Data Logic
+                clearInterval(simInterval);
+                simInterval = setInterval(() => {
+                    const hr = Math.floor(Math.random() * (80 - 60 + 1) + 60);
+                    const temp = (Math.random() * (39.0 - 38.0) + 38.0).toFixed(1);
+                    
+                    // App Update
+                    document.getElementById('val-hr').innerText = hr;
+                    document.getElementById('val-temp').innerText = temp;
+                    document.getElementById('bar-hr').style.width = `${(hr/100)*100}%`;
+                    
+                    // Heart Ring Animation
+                    const ring = document.getElementById('heart-ring');
+                    const offset = 753 - (753 * (hr / 120)); 
+                    ring.style.strokeDashoffset = offset;
+
+                    // SMS Update
+                    if(document.getElementById('sms-hr')) {
+                        document.getElementById('sms-hr').innerText = hr;
+                        document.getElementById('sms-temp').innerText = temp;
+                    }
+                }, 2000);
+
+            } else if (type === 'market') {
+                modalTitle.textContent = t.card_market_title;
+                modalIcon.className = "fa-solid fa-shop text-blue-400";
+                modalIconBg.className = "w-10 h-10 rounded-lg bg-blue-900/50 flex items-center justify-center";
+
+                html = `
+                    <div class="h-full flex flex-col items-center justify-center p-8 bg-slate-900">
+                        <h3 class="text-white text-xl mb-10 font-tech">${t.market_flow}</h3>
+                        
+                        <div class="relative flex items-center justify-between w-full max-w-2xl">
+                            <!-- Line -->
+                            <div class="absolute top-1/2 left-0 w-full h-1 bg-slate-700 -z-10"></div>
+                            <div id="market-progress" class="absolute top-1/2 left-0 w-0 h-1 bg-gradient-to-r from-blue-500 to-cyan-400 -z-10 transition-all duration-1000"></div>
+
+                            <!-- Step 1: Buyer -->
+                            <div class="flex flex-col items-center gap-3 relative">
+                                <div id="step-1" class="w-16 h-16 rounded-full bg-slate-800 border-2 border-blue-500 flex items-center justify-center text-white text-xl shadow-[0_0_20px_rgba(59,130,246,0.5)] z-10 transition-all">
+                                    <i class="fa-solid fa-user"></i>
+                                </div>
+                                <span class="text-sm text-slate-300 font-bold">Buyer</span>
+                            </div>
+
+                            <!-- Moving Packet -->
+                            <div id="packet" class="absolute top-1/2 left-8 w-8 h-8 -mt-4 bg-yellow-400 rounded-full flex items-center justify-center text-slate-900 text-xs font-bold z-20 shadow-lg opacity-0">
+                                <i class="fa-solid fa-dollar-sign"></i>
+                            </div>
+
+                            <!-- Step 2: Admin -->
+                            <div class="flex flex-col items-center gap-3 relative">
+                                <div id="step-2" class="w-16 h-16 rounded-full bg-slate-800 border-2 border-slate-600 flex items-center justify-center text-slate-500 text-xl z-10 transition-all">
+                                    <i class="fa-solid fa-shield-halved"></i>
+                                </div>
+                                <span class="text-sm text-slate-500 font-bold">MooApps Admin</span>
+                            </div>
+
+                            <!-- Step 3: Seller -->
+                            <div class="flex flex-col items-center gap-3 relative">
+                                <div id="step-3" class="w-16 h-16 rounded-full bg-slate-800 border-2 border-slate-600 flex items-center justify-center text-slate-500 text-xl z-10 transition-all">
+                                    <i class="fa-solid fa-cow"></i>
+                                </div>
+                                <span class="text-sm text-slate-500 font-bold">Seller</span>
+                            </div>
+                        </div>
+
+                        <div id="market-log" class="mt-12 h-10 text-cyan-400 font-mono text-sm">
+                            Waiting for transaction...
+                        </div>
+                        
+                        <button onclick="runMarketSim()" class="mt-8 px-6 py-3 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-bold transition-all shadow-lg hover:shadow-blue-500/50">
+                            ${t.market_buy} <i class="fa-solid fa-play ml-2"></i>
+                        </button>
+                    </div>
+                `;
+                modalContent.innerHTML = html;
+
+            } else if (type === 'education') {
+                modalTitle.textContent = t.card_edu_title;
+                modalIcon.className = "fa-solid fa-book-open-reader text-yellow-400";
+                modalIconBg.className = "w-10 h-10 rounded-lg bg-yellow-900/50 flex items-center justify-center";
+
+                const topics = [
+                    { title: t.edu_mod_1, icon: 'fa-wheat-awn' },
+                    { title: t.edu_mod_2, icon: 'fa-leaf' },
+                    { title: t.edu_mod_3, icon: 'fa-weight-scale' }
+                ];
+
+                html = `<div class="p-8 max-w-2xl mx-auto space-y-4">`;
+                
+                topics.forEach((topic, idx) => {
+                    html += `
+                        <div class="border border-slate-700 rounded-xl overflow-hidden bg-slate-800/50">
+                            <button onclick="toggleAccordion(${idx})" class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-700/50 transition-colors">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-10 h-10 rounded-full bg-yellow-500/10 flex items-center justify-center text-yellow-400">
+                                        <i class="fa-solid ${topic.icon}"></i>
+                                    </div>
+                                    <span class="text-white font-semibold">${topic.title}</span>
+                                </div>
+                                <i class="fa-solid fa-chevron-down text-slate-400 transition-transform duration-300" id="chevron-${idx}"></i>
+                            </button>
+                            <div id="panel-${idx}" class="hidden p-4 pt-0 text-slate-400 text-sm border-t border-slate-700/50 bg-slate-900/50">
+                                <div class="py-4 space-y-2">
+                                    <div class="h-2 w-3/4 bg-slate-700 rounded animate-pulse"></div>
+                                    <div class="h-2 w-full bg-slate-700 rounded animate-pulse"></div>
+                                    <div class="h-2 w-5/6 bg-slate-700 rounded animate-pulse"></div>
+                                    <p class="mt-2 text-xs text-yellow-500">${t.edu_content}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                html += `</div>`;
+                modalContent.innerHTML = html;
+
+            } else if (type === 'vet') {
+                modalTitle.textContent = t.card_vet_title;
+                modalIcon.className = "fa-solid fa-user-doctor text-red-400";
+                modalIconBg.className = "w-10 h-10 rounded-lg bg-red-900/50 flex items-center justify-center";
+
+                html = `
+                    <div class="flex h-full relative overflow-hidden transition-colors duration-500" id="vet-container">
+                        <!-- Sidebar -->
+                        <div class="w-1/3 border-r border-slate-700 p-4 bg-slate-800/30 flex flex-col gap-2">
+                            <p class="text-xs text-slate-400 uppercase font-bold mb-2">AI Diagnosis</p>
+                            <button onclick="sendVetMsg('Anthrax Alert')" class="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-300 text-left text-sm hover:bg-red-500/20 transition-colors">
+                                <i class="fa-solid fa-circle-exclamation mr-2"></i> Anthrax
+                            </button>
+                            <button onclick="sendVetMsg('PMK / FMD Check')" class="p-3 rounded-lg bg-orange-500/10 border border-orange-500/20 text-orange-300 text-left text-sm hover:bg-orange-500/20 transition-colors">
+                                <i class="fa-solid fa-virus mr-2"></i> PMK / FMD
+                            </button>
+                            <button onclick="sendVetMsg('Mastitis Symptoms')" class="p-3 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-300 text-left text-sm hover:bg-blue-500/20 transition-colors">
+                                <i class="fa-solid fa-bacteria mr-2"></i> Mastitis
+                            </button>
+                            
+                            <div class="mt-auto pt-4 border-t border-slate-700">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs text-slate-400">${t.vet_infrared}</span>
+                                    <button onclick="toggleInfrared()" class="w-10 h-6 rounded-full bg-slate-700 relative transition-colors" id="ir-toggle">
+                                        <div class="w-4 h-4 rounded-full bg-white absolute top-1 left-1 transition-transform" id="ir-knob"></div>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Chat Area -->
+                        <div class="w-2/3 flex flex-col bg-slate-900 relative">
+                             <!-- Infrared Overlay -->
+                            <div id="ir-overlay" class="absolute inset-0 bg-gradient-to-br from-red-600/20 via-orange-500/20 to-blue-900/50 pointer-events-none opacity-0 transition-opacity duration-500 backdrop-contrast-125 z-0"></div>
+                            
+                            <div id="chat-history" class="flex-1 p-6 space-y-4 overflow-y-auto z-10">
+                                <div class="flex items-start gap-3">
+                                    <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-robot text-xs text-white"></i></div>
+                                    <div class="bg-slate-800 p-3 rounded-2xl rounded-tl-none text-sm text-slate-200">
+                                        Hello! I am Dr. Moo AI. Select a disease to simulate diagnosis.
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="p-4 border-t border-slate-700 bg-slate-800/50 z-10 flex gap-2">
+                                <input type="text" placeholder="${t.vet_placeholder}" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+                                <button class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm">
+                                    <i class="fa-solid fa-paper-plane"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                modalContent.innerHTML = html;
+            }
+        }
+
+        // --- Helper Logic for Simulations ---
+
+        // Health Toggle
+        window.toggleHealthView = (view) => {
+            if(view === 'app') {
+                document.getElementById('health-app').classList.remove('hidden');
+                document.getElementById('health-app').classList.add('flex');
+                document.getElementById('health-sms').classList.add('hidden');
+                document.getElementById('health-sms').classList.remove('flex');
+                
+                document.getElementById('btn-view-app').classList.add('bg-blue-600', 'text-white');
+                document.getElementById('btn-view-app').classList.remove('bg-slate-700', 'text-slate-300');
+                document.getElementById('btn-view-sms').classList.remove('bg-blue-600', 'text-white');
+                document.getElementById('btn-view-sms').classList.add('bg-slate-700', 'text-slate-300');
+            } else {
+                document.getElementById('health-app').classList.add('hidden');
+                document.getElementById('health-app').classList.remove('flex');
+                document.getElementById('health-sms').classList.remove('hidden');
+                document.getElementById('health-sms').classList.add('flex');
+
+                document.getElementById('btn-view-app').classList.remove('bg-blue-600', 'text-white');
+                document.getElementById('btn-view-app').classList.add('bg-slate-700', 'text-slate-300');
+                document.getElementById('btn-view-sms').classList.add('bg-blue-600', 'text-white');
+                document.getElementById('btn-view-sms').classList.remove('bg-slate-700', 'text-slate-300');
+            }
+        };
+
+        // Market Animation
+        window.runMarketSim = () => {
+            const log = document.getElementById('market-log');
+            const packet = document.getElementById('packet');
+            const progress = document.getElementById('market-progress');
+            const t = translations[currentLang];
+
+            // Reset
+            gsap.set(packet, { opacity: 0, left: '2rem' });
+            progress.style.width = '0%';
+            
+            // Step 1: Buyer -> Admin
+            const tl = gsap.timeline();
+            
+            tl.to(packet, { opacity: 1, duration: 0.2 })
+              .call(() => { log.innerText = `> ${t.market_status_1}`; })
+              .to(progress, { width: '50%', duration: 1.5, ease: 'power1.inOut' }, "<")
+              .to(packet, { left: '50%', xPercent: -50, duration: 1.5, ease: 'power1.inOut' }, "<")
+              .to('#step-2', { borderColor: '#3b82f6', color: '#fff', boxShadow: '0 0 20px rgba(59,130,246,0.5)', duration: 0.3 })
+              .call(() => { log.innerText = `> ${t.market_status_2}`; })
+              .to(packet, { scale: 1.2, duration: 0.2, yoyo: true, repeat: 3 }) // Processing
+              
+              // Step 2: Admin -> Seller
+              .to(progress, { width: '100%', duration: 1.5, ease: 'power1.inOut' })
+              .to(packet, { left: 'calc(100% - 2rem)', xPercent: -100, duration: 1.5, ease: 'power1.inOut' }, "<")
+              .to('#step-3', { borderColor: '#22c55e', color: '#fff', boxShadow: '0 0 20px rgba(34,197,94,0.5)', duration: 0.3 })
+              .call(() => { log.innerText = `> ${t.market_status_3}`; })
+              .to(packet, { opacity: 0, scale: 2, duration: 0.5 });
+        };
+
+        // Education Accordion
+        window.toggleAccordion = (idx) => {
+            const panel = document.getElementById(`panel-${idx}`);
+            const chevron = document.getElementById(`chevron-${idx}`);
+            
+            if (panel.classList.contains('hidden')) {
+                panel.classList.remove('hidden');
+                gsap.fromTo(panel, {height: 0, opacity: 0}, {height: 'auto', opacity: 1, duration: 0.3});
+                gsap.to(chevron, {rotation: 180, duration: 0.3});
+            } else {
+                gsap.to(panel, {height: 0, opacity: 0, duration: 0.3, onComplete: () => panel.classList.add('hidden')});
+                gsap.to(chevron, {rotation: 0, duration: 0.3});
+            }
+        };
+
+        // Vet Chat
+        window.sendVetMsg = (msg) => {
+            const chat = document.getElementById('chat-history');
+            
+            // User Msg
+            const userDiv = document.createElement('div');
+            userDiv.className = "flex items-center justify-end gap-3";
+            userDiv.innerHTML = `
+                <div class="bg-blue-600 p-3 rounded-2xl rounded-tr-none text-sm text-white">${msg}</div>
+                <div class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-user text-xs text-white"></i></div>
+            `;
+            chat.appendChild(userDiv);
+            
+            // Auto Scroll
+            chat.scrollTop = chat.scrollHeight;
+
+            // Sim Delay
+            setTimeout(() => {
+                const aiDiv = document.createElement('div');
+                aiDiv.className = "flex items-start gap-3";
+                aiDiv.innerHTML = `
+                    <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-robot text-xs text-white"></i></div>
+                    <div class="bg-slate-800 p-3 rounded-2xl rounded-tl-none text-sm text-slate-200">
+                        <div class="flex gap-1 mb-1"><span class="w-1 h-1 bg-slate-400 rounded-full animate-bounce"></span><span class="w-1 h-1 bg-slate-400 rounded-full animate-bounce" style="animation-delay:0.1s"></span><span class="w-1 h-1 bg-slate-400 rounded-full animate-bounce" style="animation-delay:0.2s"></span></div>
+                    </div>
+                `;
+                chat.appendChild(aiDiv);
+                chat.scrollTop = chat.scrollHeight;
+
+                // Replace typing with text
+                setTimeout(() => {
+                    let response = "Based on symptoms: Low risk. Recommendation: Isolate for 24h.";
+                    if(msg.includes("Anthrax")) response = "CRITICAL ALERT: Symptoms match Anthrax profile (92%). Please contact local authority immediately.";
+                    if(msg.includes("FMD")) response = "Analysis: High fever detected. Possible FMD (Foot & Mouth Disease). Schedule physical exam.";
+                    
+                    aiDiv.querySelector('.bg-slate-800').innerText = response;
+                }, 1000);
+
+            }, 500);
+        };
+
+        // Infrared Toggle
+        let irMode = false;
+        window.toggleInfrared = () => {
+            irMode = !irMode;
+            const knob = document.getElementById('ir-knob');
+            const bg = document.getElementById('ir-toggle');
+            const overlay = document.getElementById('ir-overlay');
+            const container = document.getElementById('vet-container');
+
+            if(irMode) {
+                gsap.to(knob, {x: 16, duration: 0.2});
+                bg.classList.add('bg-red-500');
+                bg.classList.remove('bg-slate-700');
+                overlay.classList.remove('opacity-0');
+                overlay.classList.add('opacity-100');
+                // Simulate heat map text colors
+                container.querySelectorAll('.text-slate-200').forEach(el => el.classList.add('text-green-300'));
+            } else {
+                gsap.to(knob, {x: 0, duration: 0.2});
+                bg.classList.remove('bg-red-500');
+                bg.classList.add('bg-slate-700');
+                overlay.classList.add('opacity-0');
+                overlay.classList.remove('opacity-100');
+                container.querySelectorAll('.text-slate-200').forEach(el => el.classList.remove('text-green-300'));
+            }
+        };
+
+        // Navigation Background on Scroll
+        window.addEventListener('scroll', () => {
+            const nav = document.getElementById('navbar');
+            if(window.scrollY > 50) {
+                nav.classList.add('py-2');
+            } else {
+                nav.classList.remove('py-2');
+            }
+        });
+
+    </script>
+</body>
+</html>
